@@ -32,11 +32,23 @@ const app = express();
 app.use(cors({
   origin: [
     'https://teccapitalweb.github.io',
+    'https://www.visionpecuariamx.com',
+    'https://visionpecuariamx.com',
     'http://localhost:3000',
     'http://127.0.0.1:5500'
   ]
 }));
-app.use(express.json());
+
+// IMPORTANTE: NO usar express.json() globalmente porque Stripe webhook
+// necesita el body en RAW (sin parsear) para verificar la firma.
+// En su lugar, lo aplicamos solo a las rutas que NO son /webhook
+app.use((req, res, next) => {
+  if (req.originalUrl === '/webhook') {
+    next(); // No parsear el webhook
+  } else {
+    express.json()(req, res, next);
+  }
+});
 
 // Health check
 app.get('/', (req, res) => res.send('Visión Pecuaria Stripe API OK'));
